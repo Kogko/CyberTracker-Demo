@@ -1,0 +1,99 @@
+{% extends "news/base.html" %}
+{% block title %}คิวรอตรวจสอบ{% endblock %}
+{% block nav_queue %}active{% endblock %}
+{% block header_title %}Remediation Queue{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">คิวรอตรวจสอบ</h1>
+        <p class="page-subtitle">
+            ข่าวที่ยังไม่ได้รีวิวหรืออยู่ในสถานะรอดำเนินการ
+        </p>
+    </div>
+    <div class="page-actions">
+        <form method="post" action="{% url 'news:fetch_feeds' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-ghost">ดึงข่าวใหม่</button>
+        </form>
+    </div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:0.75rem;">
+    {% for article in articles %}
+    <div class="card-custom" style="cursor:default;">
+        <div class="card-body" style="padding:1rem 1.25rem;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;">
+                <div style="flex:1;min-width:0;">
+                    <h2 style="font-size:0.95rem;font-weight:600;margin:0 0 0.3rem;line-height:1.4;">
+                        <a href="{% url 'news:article_detail' article.pk %}" style="color:var(--text-primary);">
+                            {{ article.title }}
+                        </a>
+                    </h2>
+                    <div style="font-size:0.75rem;color:var(--text-muted);">
+                        {% if article.published_at %}
+                        {{ article.published_at|date:"Y-m-d H:i" }}
+                        {% else %}
+                        ไม่ทราบวันที่
+                        {% endif %}
+                        • {{ article.source.name }}
+                    </div>
+                    <div style="margin-top:0.4rem;display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+                        {% if article.category %}
+                        <span class="badge-custom badge-{{ article.category }}">
+                            {% if article.category == "windows" %}Windows
+                            {% elif article.category == "server" %}Server
+                            {% elif article.category == "microsoft" %}Microsoft
+                            {% elif article.category == "google" %}Google
+                            {% elif article.category == "mac" %}Mac
+                            {% elif article.category == "linux" %}Linux
+                            {% else %}Unknown
+                            {% endif %}
+                        </span>
+                        {% endif %}
+
+                        {% for sys in article.systems.all %}
+                        <span class="badge-custom"
+                            style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:var(--text-secondary);">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" style="margin-right:2px;vertical-align:-2px">
+                                <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                                <line x1="8" y1="21" x2="16" y2="21" />
+                                <line x1="12" y1="17" x2="12" y2="21" />
+                            </svg>
+                            {{ sys.name }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                    {% if article.summary %}
+                    <p style="font-size:0.8rem;color:var(--text-secondary);margin:0.5rem 0 0;line-height:1.6;">
+                        {{ article.summary|truncatechars:200 }}
+                    </p>
+                    {% endif %}
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.4rem;flex-shrink:0;">
+                    {% if article.review %}
+                    <span class="badge-custom badge-pending">รอดำเนินการ</span>
+                    {% else %}
+                    <span class="badge-custom badge-dark">ยังไม่รีวิว</span>
+                    {% endif %}
+                    <a href="{% url 'news:article_detail' article.pk %}" class="btn-primary-custom"
+                        style="padding:0.35rem 0.85rem;font-size:0.75rem;margin-top:0.25rem;">
+                        เปิดตรวจสอบ
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="card-custom">
+        <div class="card-body" style="text-align:center;padding:3rem;color:var(--text-muted);">
+            <div style="font-size:0.85rem;">ไม่มีข่าวที่รอตรวจสอบ</div>
+            <div style="font-size:0.8rem;margin-top:0.3rem;">
+                รายการทั้งหมดได้รับการตรวจสอบแล้ว
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

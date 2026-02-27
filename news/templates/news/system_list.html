@@ -1,0 +1,156 @@
+{% extends "news/base.html" %}
+{% block title %}จัดการระบบ{% endblock %}
+{% block nav_systems %}active{% endblock %}
+{% block header_title %}System Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">จัดการหมวดหมู่ระบบ</h1>
+        <p class="page-subtitle">เพิ่ม แก้ไข หรือลบหมวดหมู่ระบบที่ใช้ในการจำแนกข่าว</p>
+    </div>
+</div>
+
+{% if messages %}
+<div style="margin-bottom:1rem;">
+    {% for msg in messages %}
+    <div class="card-custom"
+        style="border-left:3px solid {% if msg.tags == 'success' %}#22c55e{% else %}#ef4444{% endif %};">
+        <div class="card-body" style="padding:0.6rem 1rem;font-size:0.8rem;color:var(--text-secondary);">{{ msg }}</div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Create New System -->
+<div class="card-custom" style="margin-bottom:1.5rem;">
+    <div class="card-body" style="padding:1rem 1.25rem;">
+        <div class="card-title" style="margin-bottom:0.75rem;">
+            <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="16" />
+                <line x1="8" y1="12" x2="16" y2="12" />
+            </svg>
+            เพิ่มหมวดหมู่ระบบใหม่
+        </div>
+        <form method="post" action="{% url 'news:system_create' %}"
+            style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:flex-end;">
+            {% csrf_token %}
+            <div style="flex:1;min-width:200px;">
+                <label class="form-label">ชื่อระบบ</label>
+                <input type="text" name="name" required class="form-input" placeholder="เช่น ERP, Email, PLC, SCADA...">
+            </div>
+            <div style="flex:1.5;min-width:200px;">
+                <label class="form-label">คำอธิบาย (ไม่บังคับ)</label>
+                <input type="text" name="description" class="form-input" placeholder="รายละเอียดเกี่ยวกับระบบ">
+            </div>
+            <button type="submit" class="btn-primary-custom" style="height:38px;">เพิ่มระบบ</button>
+        </form>
+    </div>
+</div>
+
+<!-- Existing Systems -->
+<div style="display:flex;flex-direction:column;gap:0.75rem;">
+    {% for system in systems %}
+    <div class="card-custom system-card" id="system-{{ system.pk }}">
+        <div class="card-body" style="padding:0.85rem 1.25rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;">
+                <div class="system-view" style="display:flex;align-items:center;gap:0.75rem;flex:1;">
+                    <div
+                        style="width:36px;height:36px;border-radius:8px;background:rgba(99,102,241,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2">
+                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                            <line x1="8" y1="21" x2="16" y2="21" />
+                            <line x1="12" y1="17" x2="12" y2="21" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div style="font-size:0.9rem;font-weight:600;color:var(--text-primary);">{{ system.name }}</div>
+                        {% if system.description %}
+                        <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.15rem;">{{ system.description }}</div>
+                        {% endif %}
+                    </div>
+                    <span class="badge-custom badge-dark" style="margin-left:auto;">{{ system.article_count }}
+                        ข่าว</span>
+                </div>
+                <div style="display:flex;gap:0.4rem;">
+                    <button class="btn-ghost btn-sm" onclick="toggleEdit({{ system.pk }})" title="แก้ไข">✏️</button>
+                    <form method="post" action="{% url 'news:system_delete' system.pk %}"
+                        onsubmit="return confirm('ลบระบบนี้?');" style="margin:0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-ghost btn-sm btn-danger" title="ลบ">🗑️</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Edit Form -->
+            <form method="post" action="{% url 'news:system_edit' system.pk %}" id="edit-{{ system.pk }}"
+                style="display:none;margin-top:0.75rem;">
+                {% csrf_token %}
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:flex-end;">
+                    <div style="flex:1;min-width:150px;">
+                        <label class="form-label">ชื่อ</label>
+                        <input type="text" name="name" value="{{ system.name }}" required class="form-input">
+                    </div>
+                    <div style="flex:1.5;min-width:150px;">
+                        <label class="form-label">คำอธิบาย</label>
+                        <input type="text" name="description" value="{{ system.description }}" class="form-input">
+                    </div>
+                    <button type="submit" class="btn-primary-custom btn-sm">บันทึก</button>
+                    <button type="button" class="btn-ghost btn-sm" onclick="toggleEdit({{ system.pk }})">ยกเลิก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% empty %}
+    <div class="card-custom">
+        <div class="card-body" style="text-align:center;padding:3rem;color:var(--text-muted);">
+            <div style="font-size:1.5rem;margin-bottom:0.5rem;">🖥️</div>
+            <div style="font-size:0.85rem;">ยังไม่มีหมวดหมู่ระบบ</div>
+            <div style="font-size:0.8rem;margin-top:0.3rem;">เพิ่มหมวดหมู่ระบบใหม่ด้านบนเพื่อเริ่มจำแนกข่าว</div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<style>
+    .system-card {
+        transition: border-color 0.2s ease;
+    }
+
+    .system-card:hover {
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-sm {
+        padding: 0.25rem 0.5rem !important;
+        font-size: 0.72rem !important;
+    }
+
+    .btn-danger:hover {
+        background: rgba(239, 68, 68, 0.15) !important;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        margin-bottom: 0.25rem;
+        font-weight: 500;
+    }
+</style>
+
+<script>
+    function toggleEdit(pk) {
+        var viewEl = document.querySelector('#system-' + pk + ' .system-view');
+        var editEl = document.getElementById('edit-' + pk);
+        if (editEl.style.display === 'none') {
+            editEl.style.display = 'block';
+            viewEl.style.opacity = '0.4';
+        } else {
+            editEl.style.display = 'none';
+            viewEl.style.opacity = '1';
+        }
+    }
+</script>
+{% endblock %}

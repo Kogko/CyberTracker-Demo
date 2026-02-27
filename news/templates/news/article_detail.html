@@ -1,0 +1,404 @@
+{% extends "news/base.html" %}
+{% block title %}{{ article.title|truncatechars:60 }}{% endblock %}
+{% block nav_articles %}active{% endblock %}
+{% block header_title %}Article Details{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detail-grid {
+        display: grid;
+        grid-template-columns: 1fr 420px;
+        gap: 1rem;
+    }
+
+    @media (max-width: 1100px) {
+        .detail-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .system-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.35rem 0;
+        border-bottom: 1px solid rgba(30, 41, 59, 0.3);
+    }
+
+    .system-row:last-child {
+        border-bottom: none;
+    }
+
+    .system-list {
+        max-height: 180px;
+        overflow-y: auto;
+        padding: 0.5rem;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+    }
+
+    .ai-section {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border-subtle);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div style="margin-bottom:1.25rem;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;">
+        <div style="flex:1;min-width:0;">
+            <h1 style="font-size:1.15rem;font-weight:700;color:var(--text-primary);margin:0 0 0.4rem;line-height:1.4;">
+                {{ article.title }}
+            </h1>
+            <div
+                style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;font-size:0.8rem;color:var(--text-muted);">
+                {% if article.published_at %}
+                {{ article.published_at|date:"Y-m-d H:i" }}
+                {% else %}
+                ไม่ทราบวันที่
+                {% endif %}
+                • {{ article.source.name }}
+                {% if article.category %}
+                •
+                <span class="badge-custom badge-{{ article.category }}">
+                    {% if article.category == "windows" %}Windows
+                    {% elif article.category == "server" %}Server
+                    {% elif article.category == "microsoft" %}Microsoft
+                    {% elif article.category == "google" %}Google
+                    {% elif article.category == "mac" %}Mac
+                    {% elif article.category == "linux" %}Linux
+                    {% else %}Unknown
+                    {% endif %}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.35rem;">
+            {% if article.cve_id %}
+            <span class="badge-custom badge-dark">
+                {{ article.cve_id }}
+            </span>
+            {% endif %}
+            {% if article.severity %}
+            {% with sev=article.severity|lower %}
+            {% if "critical" in sev %}
+            <span class="badge-custom badge-critical">
+                {{ article.severity }}
+            </span>
+            {% elif "high" in sev %}
+            <span class="badge-custom badge-high">
+                {{ article.severity }}
+            </span>
+            {% elif "medium" in sev %}
+            <span class="badge-custom badge-medium">
+                {{ article.severity }}
+            </span>
+            {% elif "low" in sev %}
+            <span class="badge-custom badge-low">
+                {{ article.severity }}
+            </span>
+            {% else %}
+            <span class="badge-custom badge-dark">
+                {{ article.severity }}
+            </span>
+            {% endif %}
+            {% endwith %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Two-Column Grid -->
+<div class="detail-grid">
+    <!-- Left Column: Content -->
+    <div class="section-gap">
+        <div class="card-custom">
+            <div class="card-body">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+                    <div class="card-title">
+                        <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                        </svg>
+                        เนื้อหาข่าว
+                    </div>
+                    <a href="{{ article.url }}" target="_blank" rel="noopener" class="btn-ghost"
+                        style="padding:0.3rem 0.6rem;font-size:0.72rem;">
+                        เปิดหน้าเว็บ
+                    </a>
+                </div>
+
+                {% if article.summary %}
+                <div
+                    style="font-size:0.87rem;color:var(--text-secondary);line-height:1.8;margin:0;overflow-wrap:break-word;word-break:break-word;">
+                    {{ article.summary|safe }}
+                </div>
+                {% else %}
+                <p style="font-size:0.85rem;color:var(--text-muted);margin:0;">
+                    ไม่มีสรุปจากแหล่งข่าว
+                </p>
+                {% endif %}
+
+                {% if article.gemini_summary or article.gemini_risk_level or article.gemini_status %}
+                <div class="ai-section">
+                    <div class="card-title" style="margin-bottom:0.6rem;">
+                        <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" style="color:var(--accent-purple);">
+                            <polygon
+                                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
+                        AI Summary
+                    </div>
+
+                    {% if article.gemini_risk_level %}
+                    <div style="margin-bottom:0.5rem;">
+                        <span style="font-size:0.75rem;color:var(--text-muted);">
+                            ระดับความเสี่ยง (AI):
+                        </span>
+                        {% with level=article.gemini_risk_level|lower %}
+                        {% if level == "critical" %}
+                        <span class="badge-custom badge-critical">Critical</span>
+                        {% elif level == "high" %}
+                        <span class="badge-custom badge-high">High</span>
+                        {% elif level == "medium" %}
+                        <span class="badge-custom badge-medium">Medium</span>
+                        {% elif level == "low" %}
+                        <span class="badge-custom badge-low">Low</span>
+                        {% else %}
+                        <span class="badge-custom badge-dark">
+                            {{ article.gemini_risk_level }}
+                        </span>
+                        {% endif %}
+                        {% endwith %}
+                    </div>
+                    {% endif %}
+
+                    {% if article.gemini_summary %}
+                    <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.7;margin:0;">
+                        {{ article.gemini_summary }}
+                    </p>
+                    {% endif %}
+
+                    {% if article.gemini_status == "missing_key" %}
+                    <div style="font-size:0.8rem;color:var(--accent-amber);margin-top:0.5rem;">
+                        ⚠ ไม่พบ OPENROUTER_API_KEY ในระบบ
+                    </div>
+                    {% endif %}
+
+                    {% if article.gemini_status == "failed" %}
+                    <div style="font-size:0.8rem;color:var(--accent-red);margin-top:0.5rem;">
+                        ✕ เรียก OpenRouter ไม่สำเร็จ
+                        {% if article.gemini_error %}
+                        — {{ article.gemini_error }}
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    {% if article.gemini_status == "pending" %}
+                    <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.5rem;">
+                        ⏳ กำลังขอสรุปจาก OpenRouter...
+                    </div>
+                    {% endif %}
+
+                    {% if article.gemini_status != "success" %}
+                    <div style="margin-top:0.65rem;">
+                        <a href="?force_ai=1" class="btn-ghost" style="padding:0.3rem 0.65rem;font-size:0.72rem;">
+                            ลอง OpenRouter อีกครั้ง
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Review Form -->
+    <div>
+        <div class="card-custom">
+            <div class="card-body">
+                <div class="card-title" style="margin-bottom:1rem;">
+                    <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        style="color:var(--accent-green);">
+                        <polyline points="9 11 12 14 22 4" />
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                    </svg>
+                    บันทึกการตรวจสอบ
+                </div>
+
+                <form method="post" style="display:flex;flex-direction:column;gap:1rem;">
+                    {% csrf_token %}
+
+                    <!-- Reviewer Name -->
+                    <div>
+                        <label class="form-label-custom" for="{{ form.reviewer_name.id_for_label }}">
+                            ผู้ตรวจสอบ
+                        </label>
+                        <input type="text" name="reviewer_name" id="{{ form.reviewer_name.id_for_label }}"
+                            value="{{ form.reviewer_name.value|default:'' }}" class="form-input"
+                            placeholder="ชื่อผู้ตรวจสอบ">
+                    </div>
+
+                    <!-- Plant Related -->
+                    <div class="form-switch-custom">
+                        <input type="checkbox" name="is_related_to_plant"
+                            id="{{ form.is_related_to_plant.id_for_label }}" {% if form.is_related_to_plant.value %}
+                            checked {% endif %} onchange="togglePlantFields()">
+                        <label for="{{ form.is_related_to_plant.id_for_label }}"
+                            style="font-size:0.85rem;color:var(--text-secondary);cursor:pointer;">
+                            เกี่ยวข้องกับระบบในโรงงาน
+                        </label>
+                    </div>
+
+                    <!-- Fields that require plant-related checkbox -->
+                    <div id="plant-fields">
+                        <style>
+                            .status-chips {
+                                display: flex;
+                                gap: 0.5rem;
+                                flex-wrap: wrap;
+                            }
+
+                            .status-chip {
+                                cursor: pointer;
+                                user-select: none;
+                            }
+
+                            .status-chip input[type="radio"] {
+                                display: none;
+                            }
+
+                            .status-chip span {
+                                display: inline-block;
+                                padding: 0.35rem 0.85rem;
+                                font-size: 0.82rem;
+                                font-weight: 500;
+                                border-radius: 20px;
+                                border: 1px solid var(--border-subtle);
+                                background: rgba(255, 255, 255, 0.03);
+                                color: var(--text-secondary);
+                                transition: all 0.2s ease;
+                            }
+
+                            .status-chip:hover span {
+                                border-color: rgba(255, 255, 255, 0.2);
+                                background: rgba(255, 255, 255, 0.06);
+                            }
+
+                            .status-chip input[value="pending"]:checked+span {
+                                background: rgba(100, 116, 139, 0.2);
+                                border-color: #64748b;
+                                color: #f8fafc;
+                            }
+
+                            .status-chip input[value="in_progress"]:checked+span {
+                                background: rgba(59, 130, 246, 0.2);
+                                border-color: #3b82f6;
+                                color: #eff6ff;
+                            }
+
+                            .status-chip input[value="done"]:checked+span {
+                                background: rgba(34, 197, 94, 0.2);
+                                border-color: #22c55e;
+                                color: #f0fdf4;
+                            }
+
+                            .status-chip input:disabled+span {
+                                opacity: 0.5;
+                                cursor: not-allowed;
+                            }
+                        </style>
+
+                        <!-- Status -->
+                        <div>
+                            <label class="form-label-custom">
+                                สถานะ
+                            </label>
+                            <div class="status-chips">
+                                {% for radio in form.status %}
+                                <label class="status-chip">
+                                    {{ radio.tag }}
+                                    <span>{{ radio.choice_label }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Systems -->
+                        <div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <label class="form-label-custom">ระบบที่เกี่ยวข้อง</label>
+                                <a href="{% url 'news:system_list' %}"
+                                    style="font-size:0.7rem;color:var(--accent-blue);">จัดการระบบ →</a>
+                            </div>
+                            <input type="text" class="form-input" placeholder="ค้นหาระบบ..." id="system-search-input"
+                                style="margin-bottom:0.5rem;font-size:0.8rem;">
+                            <div class="system-list">
+                                {% for system in form.systems.field.queryset %}
+                                <div class="system-row" data-system-name="{{ system.name|lower }}">
+                                    <label class="form-check-custom" style="cursor:pointer;">
+                                        <input type="checkbox" name="systems" value="{{ system.pk }}"
+                                            id="system_{{ system.pk }}">
+                                        <span style="font-size:0.82rem;color:var(--text-secondary);">
+                                            {{ system.name }}
+                                        </span>
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Action Note -->
+                        <div>
+                            <label class="form-label-custom" for="{{ form.action_note.id_for_label }}">
+                                หมายเหตุ / การดำเนินการ
+                            </label>
+                            <textarea name="action_note" id="{{ form.action_note.id_for_label }}" class="form-input"
+                                rows="4"
+                                placeholder="รายละเอียดการแก้ไข...">{{ form.action_note.value|default:'' }}</textarea>
+                        </div>
+                    </div>
+
+                    <!-- Buttons -->
+                    <div style="display:flex;justify-content:flex-end;gap:0.5rem;padding-top:0.25rem;">
+                        <a href="{% url 'news:review_queue' %}" class="btn-ghost">กลับไปคิว</a>
+                        <button type="submit" class="btn-primary-custom">
+                            บันทึกผล
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function togglePlantFields() {
+        var cb = document.querySelector('[name="is_related_to_plant"]');
+        var container = document.getElementById('plant-fields');
+        if (!cb || !container) return;
+        var isChecked = cb.checked;
+        container.style.opacity = isChecked ? '1' : '0.35';
+        container.style.pointerEvents = isChecked ? 'auto' : 'none';
+        var inputs = container.querySelectorAll('input, select, textarea');
+        inputs.forEach(function (el) { el.disabled = !isChecked; });
+    }
+    // Run on page load
+    togglePlantFields();
+
+    var si = document.getElementById("system-search-input");
+    if (si) {
+        si.addEventListener("input", function () {
+            var q = si.value.trim().toLowerCase();
+            document.querySelectorAll("[data-system-name]").forEach(function (r) {
+                var name = r.getAttribute("data-system-name") || "";
+                r.style.display = name.includes(q) ? "" : "none";
+            });
+        });
+    }
+</script>
+{% endblock %}

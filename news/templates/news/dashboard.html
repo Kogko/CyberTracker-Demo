@@ -1,0 +1,417 @@
+{% extends "news/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block header_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Security Operations</h1>
+        <p class="page-subtitle">
+            ภาพรวมสถานะข่าวภัยคุกคามไซเบอร์
+        </p>
+    </div>
+    <div class="page-actions">
+        <form style="display:flex;align-items:center;gap:0.4rem;" method="get" action="{% url 'news:export_reviews' %}">
+            <input type="date" name="start" class="form-input"
+                style="width:130px;padding:0.35rem 0.5rem;font-size:0.75rem;">
+            <span style="color:var(--text-muted);font-size:0.75rem;">—</span>
+            <input type="date" name="end" class="form-input"
+                style="width:130px;padding:0.35rem 0.5rem;font-size:0.75rem;">
+            <button type="submit" class="btn-ghost">Export CSV</button>
+        </form>
+        <a href="{% url 'news:review_queue' %}" class="btn-primary-custom">เปิดคิวรีวิว</a>
+    </div>
+</div>
+
+<div class="grid-4" style="margin-bottom:1rem;">
+    <div class="stat-card red">
+        <div class="stat-label">Critical Alerts</div>
+        <div class="stat-value">
+            {{ severity_buckets.critical|add:severity_buckets.high }}
+        </div>
+        <div class="stat-desc">Critical + High severity</div>
+    </div>
+    <div class="stat-card amber">
+        <div class="stat-label">Pending Review</div>
+        <div class="stat-value">{{ pending_count }}</div>
+        <div class="stat-desc">รายการที่ยังไม่รีวิว</div>
+    </div>
+    <div class="stat-card blue">
+        <div class="stat-label">Factory Related</div>
+        <div class="stat-value">{{ plant_related_count }}</div>
+        <div class="stat-desc">ควรให้ทีม IT ตรวจสอบ</div>
+    </div>
+    <div class="stat-card green">
+        <div class="stat-label">Total Resolved</div>
+        <div class="stat-value">{{ done_count }}</div>
+        <div class="stat-desc">เหตุการณ์ที่แก้ไขแล้ว</div>
+    </div>
+</div>
+
+<!-- Weekly / Monthly Summary -->
+<div class="grid-4" style="margin-bottom:1rem;">
+    <div class="stat-card" style="border-color:rgba(99,102,241,0.25);">
+        <div class="stat-label">📅 สัปดาห์นี้</div>
+        <div class="stat-value" style="color:#6366f1;">{{ this_week_count }}</div>
+        <div class="stat-desc">ข่าวตั้งแต่ {{ week_start|date:"d M" }}</div>
+    </div>
+    <div class="stat-card"
+        style="border-color:rgba({% if week_change_pct > 0 %}239,68,68{% else %}34,197,94{% endif %},0.3);">
+        <div class="stat-label">📊 เทียบสัปดาห์ก่อน</div>
+        <div class="stat-value"
+            style="color:{% if week_change_pct > 0 %}#f87171{% elif week_change_pct < 0 %}#4ade80{% else %}#94a3b8{% endif %};">
+            {% if week_change_pct > 0 %}▲{% elif week_change_pct < 0 %}▼{% else %}—{% endif %} {{ week_change_pct }}%
+                </div>
+                <div class="stat-desc">สัปดาห์ก่อน {{ last_week_count }} ข่าว</div>
+        </div>
+        <div class="stat-card" style="border-color:rgba(14,165,233,0.25);">
+            <div class="stat-label">📆 เดือนนี้</div>
+            <div class="stat-value" style="color:#0ea5e9;">{{ this_month_count }}</div>
+            <div class="stat-desc">ตั้งแต่ {{ month_start|date:"d M Y" }}</div>
+        </div>
+        <div class="stat-card" style="border-color:rgba(255,142,41,0.25);">
+            <div class="stat-label">🏭 เกี่ยวข้องบริษัท</div>
+            <div class="stat-value" style="color:#CC7221;">{{ critical_high_this_week }}</div>
+            <div class="stat-desc">Critical+High สัปดาห์นี้ | โรงงาน {{ plant_this_week }}</div>
+        </div>
+    </div>
+
+    <div class="grid-sidebar">
+        <div class="section-gap">
+            <!-- Threat Trend -->
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="card-header-custom">
+                        <div class="card-title">
+                            <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                            </svg>
+                            Threat Trend (30 Days)
+                        </div>
+                    </div>
+                    <div class="bar-chart">
+                        {% for day in trend_days %}
+                        <div class="bar-col" title="{{ day.label }} • {{ day.count }} ข่าว">
+                            <div class="bar" style="height:{{ day.percent }}%;"></div>
+                            {% if day.show_label %}
+                            <div class="bar-label">{{ day.label }}</div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Risk Ranking -->
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="card-header-custom">
+                        <div class="card-title">
+                            <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                            </svg>
+                            AI Risk Ranking
+                        </div>
+                        <a href="?force_ai_dashboard=1" class="btn-ghost"
+                            style="padding:0.3rem 0.6rem;font-size:0.7rem;">
+                            รีเฟรช AI
+                        </a>
+                    </div>
+                    {% for article in top_risk_articles %}
+                    <div class="list-item">
+                        <div class="list-item-rank">
+                            {{ forloop.counter }}
+                        </div>
+                        <div class="list-item-content">
+                            <div class="list-item-title">
+                                <a href="{% url 'news:article_detail' article.pk %}">
+                                    {{ article.title }}
+                                </a>
+                            </div>
+                            <div class="list-item-meta">
+                                {% if article.published_at %}
+                                {{ article.published_at|date:"Y-m-d" }} •
+                                {% endif %}
+                                {{ article.source.name }}
+                            </div>
+                        </div>
+                        <div class="list-item-actions">
+                            {% if article.risk_level == "Critical" %}
+                            <span class="badge-custom badge-critical">Critical</span>
+                            {% elif article.risk_level == "High" %}
+                            <span class="badge-custom badge-high">High</span>
+                            {% elif article.risk_level == "Medium" %}
+                            <span class="badge-custom badge-medium">Medium</span>
+                            {% elif article.risk_level == "Low" %}
+                            <span class="badge-custom badge-low">Low</span>
+                            {% else %}
+                            <span class="badge-custom badge-dark">Unknown</span>
+                            {% endif %}
+                            {% if article.severity %}
+                            <span class="badge-custom badge-dark">
+                                {{ article.severity }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div style="text-align:center;padding:1.5rem;color:var(--text-muted);font-size:0.85rem;">
+                        ยังไม่มีข้อมูลเพียงพอสำหรับจัดอันดับความเสี่ยง
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Remediation Queue -->
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="card-header-custom">
+                        <div class="card-title">
+                            <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" />
+                                <line x1="8" y1="12" x2="16" y2="12" />
+                                <line x1="12" y1="8" x2="12" y2="16" />
+                            </svg>
+                            Remediation Queue
+                        </div>
+                        <a href="{% url 'news:review_queue' %}" style="font-size:0.75rem;color:var(--accent-blue);">
+                            ดูทั้งหมด →
+                        </a>
+                    </div>
+                    {% for article in queue_articles %}
+                    <div class="list-item">
+                        <div class="list-item-content">
+                            <div class="list-item-title">
+                                <a href="{% url 'news:article_detail' article.pk %}">
+                                    {{ article.title }}
+                                </a>
+                            </div>
+                            <div class="list-item-meta">
+                                {% if article.published_at %}
+                                {{ article.published_at|date:"Y-m-d H:i" }}
+                                {% else %}
+                                ไม่ทราบวันที่
+                                {% endif %}
+                                • {{ article.source.name }}
+                            </div>
+                        </div>
+                        <div class="list-item-actions">
+                            {% if article.cve_id %}
+                            <span class="badge-custom badge-dark">
+                                {{ article.cve_id }}
+                            </span>
+                            {% endif %}
+                            {% if article.severity %}
+                            <span class="badge-custom badge-critical">
+                                {{ article.severity }}
+                            </span>
+                            {% else %}
+                            <span class="badge-custom badge-dark">ไม่ระบุ</span>
+                            {% endif %}
+                            <a href="{% url 'news:article_detail' article.pk %}" class="btn-primary-custom"
+                                style="padding:0.3rem 0.65rem;font-size:0.7rem;margin-top:0.2rem;">
+                                จัดการ
+                            </a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div style="text-align:center;padding:1.5rem;color:var(--text-muted);font-size:0.85rem;">
+                        ไม่มีรายการที่รอตรวจสอบ
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="section-gap">
+            <!-- AI Insights -->
+            <div class="card-custom" style="border-color:rgba(255,142,41,0.2);">
+                <div class="card-body">
+                    <div class="card-title" style="margin-bottom:0.75rem;">
+                        <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" style="color:var(--accent-purple);">
+                            <polygon
+                                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
+                        AI Insights
+                    </div>
+                    <p style="font-size:0.82rem;color:var(--text-secondary);line-height:1.7;margin:0;">
+                        {{ ai_summary }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Threat Distribution -->
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="card-title" style="margin-bottom:1rem;">
+                        <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+                            <path d="M22 12A10 10 0 0 0 12 2v10z" />
+                        </svg>
+                        Threat Distribution
+                    </div>
+                    <div style="display:flex;align-items:center;gap:1.25rem;">
+                        <div class="donut-outer" style="background:{{ donut_style }};">
+                            <div class="donut-inner">
+                                <div class="donut-value">{{ total_articles }}</div>
+                                <div class="donut-label">ข่าว</div>
+                            </div>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                            <div class="legend-item">
+                                <span class="legend-dot" style="background:#F54F5F;"></span>
+                                Critical ({{ severity_buckets.critical }})
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-dot" style="background:#FF8E29;"></span>
+                                High ({{ severity_buckets.high }})
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-dot" style="background:#67CADF;"></span>
+                                Medium ({{ severity_buckets.medium }})
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-dot" style="background:#27D095;"></span>
+                                Low ({{ severity_buckets.low }})
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Source Activity This Week -->
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="card-title" style="margin-bottom:0.75rem;">
+                        <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" style="color:#6366f1;">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                        </svg>
+                        แหล่งข่าวสัปดาห์นี้
+                    </div>
+                    {% for sw in source_weekly %}
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid #E1E1E1;">
+                        <span style="font-size:0.78rem;color:var(--text-secondary);">{{ sw.source__name }}</span>
+                        <span style="font-size:0.78rem;font-weight:600;color:var(--text-primary);background:rgba(99,102,241,0.1);padding:0.15rem 0.5rem;border-radius:10px;">{{ sw.count }}</span>
+                    </div>
+                    {% empty %}
+                    <div style="text-align:center;padding:1rem;color:var(--text-muted);font-size:0.82rem;">
+                        ยังไม่มีข่าวในสัปดาห์นี้
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Category Breakdown This Week -->
+            {% if category_weekly %}
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="card-title" style="margin-bottom:0.75rem;">
+                        <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" style="color:#f59e0b;">
+                            <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                            <polyline points="2 17 12 22 22 17" />
+                            <polyline points="2 12 12 17 22 12" />
+                        </svg>
+                        หมวดหมู่สัปดาห์นี้
+                    </div>
+                    {% for cat_key, cat_label, cat_count in category_weekly %}
+                    <div
+                        style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid #E1E1E1;">
+                        <span style="font-size:0.78rem;color:var(--text-secondary);">{{ cat_label }}</span>
+                        <span class="badge-custom badge-{{ cat_key }}">{{ cat_count }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- System Activity -->
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="card-title" style="margin-bottom:0.75rem;">
+                        <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" style="color:var(--accent-green);">
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                        System Activity
+                    </div>
+                    {% for review in recent_reviews %}
+                    <div class="timeline-item">
+                        <div
+                            class="timeline-dot {% if review.status == 'done' %}green{% elif review.status == 'in_progress' %}blue{% else %}amber{% endif %}">
+                        </div>
+                        <div class="timeline-content">
+                            <div class="timeline-title">
+                                {{ review.article.title|truncatechars:55 }}
+                            </div>
+                            <div class="timeline-meta">
+                                {{ review.updated_at|date:"Y-m-d H:i" }}
+                                • {{ review.reviewer_name }}
+                                •
+                                {% if review.status == "pending" %}
+                                รอดำเนินการ
+                                {% elif review.status == "in_progress" %}
+                                กำลังดำเนินการ
+                                {% elif review.status == "done" %}
+                                ดำเนินการแล้ว
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div style="text-align:center;padding:1rem;color:var(--text-muted);font-size:0.82rem;">
+                        ยังไม่มีประวัติการรีวิว
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Usage Log -->
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="card-title" style="margin-bottom:0.75rem;">
+                        <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" style="color:var(--accent-orange);">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                        </svg>
+                        Usage Log
+                    </div>
+                    {% for log in recent_logs %}
+                    <div class="timeline-item">
+                        <div class="timeline-dot blue"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-title">{{ log.action }}</div>
+                            <div class="timeline-meta">
+                                {{ log.created_at|date:"Y-m-d H:i" }}
+                                {% if log.user_name %}
+                                • {{ log.user_name }}
+                                {% endif %}
+                            </div>
+                            {% if log.detail %}
+                            <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">
+                                {{ log.detail|truncatechars:80 }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div style="text-align:center;padding:1rem;color:var(--text-muted);font-size:0.82rem;">
+                        ยังไม่มี log การใช้งาน
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endblock %}

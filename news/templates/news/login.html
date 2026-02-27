@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="th">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login — Cyber Tracker</title>
+    <meta name="description" content="Cyber Tracker — Threat Intelligence & Remediation Platform Login">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ── Reset & Base ── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { height: 100%; }
+        body {
+            font-family: 'Inter', -apple-system, system-ui, sans-serif;
+            height: 100%;
+            overflow: hidden;
+            color: #e2e8f0;
+            background: #020617;
+        }
+
+        /* ── Layout ── */
+        .login-wrapper {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* ── Branding Panel (Left) ── */
+        .brand-panel {
+            flex: 1;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background: linear-gradient(135deg, #020617 0%, #0f172a 50%, #020617 100%);
+        }
+        .brand-panel::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 600px 600px at 30% 40%, rgba(59,130,246,0.15), transparent),
+                radial-gradient(ellipse 400px 500px at 70% 60%, rgba(168,85,247,0.12), transparent),
+                radial-gradient(ellipse 300px 300px at 50% 80%, rgba(249,115,22,0.08), transparent);
+            animation: auraPulse 8s ease-in-out infinite alternate;
+        }
+        @keyframes auraPulse {
+            0% { opacity: 0.7; transform: scale(1); }
+            100% { opacity: 1; transform: scale(1.05); }
+        }
+
+        /* floating particles */
+        .particles {
+            position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+        }
+        .particle {
+            position: absolute;
+            width: 3px; height: 3px;
+            background: rgba(96,165,250,0.5);
+            border-radius: 50%;
+            animation: floatUp linear infinite;
+        }
+        .particle:nth-child(2) { left:15%; width:2px; height:2px; background:rgba(168,85,247,0.4); animation-duration:18s; animation-delay:2s; }
+        .particle:nth-child(3) { left:35%; width:4px; height:4px; background:rgba(59,130,246,0.3); animation-duration:22s; animation-delay:5s; }
+        .particle:nth-child(4) { left:55%; width:2px; height:2px; background:rgba(249,115,22,0.35); animation-duration:16s; animation-delay:1s; }
+        .particle:nth-child(5) { left:75%; width:3px; height:3px; background:rgba(168,85,247,0.45); animation-duration:20s; animation-delay:4s; }
+        .particle:nth-child(6) { left:90%; width:2px; height:2px; background:rgba(96,165,250,0.35); animation-duration:24s; animation-delay:3s; }
+        .particle:nth-child(1) { left:8%;  animation-duration:14s; animation-delay:0s; }
+        @keyframes floatUp {
+            0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+            10%  { opacity: 1; }
+            90%  { opacity: 1; }
+            100% { transform: translateY(-10vh) scale(1.5); opacity: 0; }
+        }
+
+        .brand-content {
+            position: relative; z-index: 1;
+            text-align: center;
+            padding: 2rem;
+            animation: fadeSlideUp 0.8s ease-out both;
+        }
+        .brand-content .shield-icon {
+            width: 80px; height: 80px;
+            margin-bottom: 1.5rem;
+            filter: drop-shadow(0 0 30px rgba(59,130,246,0.4));
+            animation: shieldGlow 3s ease-in-out infinite alternate;
+        }
+        @keyframes shieldGlow {
+            0% { filter: drop-shadow(0 0 20px rgba(59,130,246,0.3)); }
+            100% { filter: drop-shadow(0 0 40px rgba(96,165,250,0.6)); }
+        }
+        .brand-content h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 50%, #f97316 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.75rem;
+        }
+        .brand-content p {
+            font-size: 0.95rem;
+            color: #94a3b8;
+            max-width: 320px;
+            line-height: 1.6;
+        }
+        .brand-features {
+            margin-top: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            animation: fadeSlideUp 0.8s ease-out 0.3s both;
+        }
+        .brand-feature {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+        .brand-feature .dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .dot-blue   { background: #3b82f6; box-shadow: 0 0 8px rgba(59,130,246,0.5); }
+        .dot-purple { background: #a855f7; box-shadow: 0 0 8px rgba(168,85,247,0.5); }
+        .dot-orange { background: #f97316; box-shadow: 0 0 8px rgba(249,115,22,0.5); }
+
+        /* ── Form Panel (Right) ── */
+        .form-panel {
+            width: 520px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 3rem;
+            background: #0b1120;
+            border-left: 1px solid rgba(30,41,59,0.8);
+            position: relative;
+        }
+        .form-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -1px;
+            width: 1px; height: 100%;
+            background: linear-gradient(to bottom, transparent, rgba(59,130,246,0.3) 50%, transparent);
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 380px;
+            animation: fadeSlideUp 0.6s ease-out 0.15s both;
+        }
+
+        .login-card .card-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .login-card .card-header .mobile-shield {
+            display: none;
+        }
+        .login-card .card-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #f1f5f9;
+            margin-bottom: 0.4rem;
+        }
+        .login-card .card-header p {
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        /* ── Form Elements ── */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #94a3b8;
+            margin-bottom: 0.45rem;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+        .input-wrapper {
+            position: relative;
+        }
+        .input-wrapper .input-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px; height: 18px;
+            color: #475569;
+            pointer-events: none;
+            transition: color 0.2s;
+        }
+        .form-input {
+            width: 100%;
+            padding: 0.75rem 0.9rem 0.75rem 2.75rem;
+            font-size: 0.9rem;
+            font-family: inherit;
+            color: #e2e8f0;
+            background: rgba(15,23,42,0.8);
+            border: 1px solid #1e293b;
+            border-radius: 12px;
+            outline: none;
+            transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+        }
+        .form-input::placeholder { color: #475569; }
+        .form-input:focus {
+            border-color: #3b82f6;
+            background: rgba(15,23,42,1);
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.15), 0 0 20px rgba(59,130,246,0.08);
+        }
+        .form-input:focus ~ .input-icon,
+        .form-input:focus + .input-icon { color: #60a5fa; }
+
+        /* password toggle */
+        .pass-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #475569;
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            transition: color 0.2s;
+        }
+        .pass-toggle:hover { color: #94a3b8; }
+        .pass-toggle svg { width: 18px; height: 18px; }
+
+        /* ── Error Box ── */
+        .error-box {
+            background: rgba(239,68,68,0.08);
+            border: 1px solid rgba(239,68,68,0.25);
+            border-radius: 12px;
+            padding: 0.7rem 0.9rem;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.85rem;
+            color: #fca5a5;
+            opacity: 0;
+            transform: translateY(-6px);
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+        }
+        .error-box.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+            animation: errorShake 0.4s ease-out;
+        }
+        .error-box .err-icon {
+            flex-shrink: 0;
+            width: 18px; height: 18px;
+            color: #ef4444;
+        }
+        @keyframes errorShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(5px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(3px); }
+        }
+
+        /* ── Submit Button ── */
+        .submit-btn {
+            width: 100%;
+            padding: 0.8rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: inherit;
+            color: #fff;
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: transform 0.15s, box-shadow 0.25s, opacity 0.25s;
+            box-shadow: 0 4px 15px rgba(37,99,235,0.35);
+            position: relative;
+            overflow: hidden;
+        }
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent 0%, rgba(255,255,255,0.08) 50%, transparent 100%);
+            transform: translateX(-100%);
+            transition: transform 0.5s;
+        }
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 25px rgba(37,99,235,0.45);
+        }
+        .submit-btn:hover::before { transform: translateX(100%); }
+        .submit-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        .submit-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+        .spinner {
+            width: 18px; height: 18px;
+            border: 2.5px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Footer ── */
+        .login-footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.78rem;
+            color: #475569;
+            line-height: 1.6;
+        }
+        .login-footer .sep {
+            display: inline-block;
+            width: 50px;
+            height: 1px;
+            background: linear-gradient(to right, transparent, #1e293b, transparent);
+            vertical-align: middle;
+            margin: 0 0.75rem;
+        }
+
+        /* ── Animations ── */
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Success flash ── */
+        .login-card.success .form-input {
+            border-color: #22c55e;
+            box-shadow: 0 0 0 3px rgba(34,197,94,0.15);
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 960px) {
+            .brand-panel { display: none; }
+            .form-panel {
+                width: 100%;
+                border-left: none;
+                background: #020617;
+                padding: 2rem 1.5rem;
+            }
+            .login-card .card-header .mobile-shield {
+                display: block;
+                margin: 0 auto 1rem;
+                width: 48px; height: 48px;
+                filter: drop-shadow(0 0 20px rgba(59,130,246,0.4));
+            }
+            .login-card .card-header h2 { font-size: 1.35rem; }
+            .form-panel::before { display: none; }
+        }
+        @media (max-width: 480px) {
+            .form-panel { padding: 1.5rem 1.25rem; }
+            .login-card { max-width: 100%; }
+        }
+
+        /* ── Logout toast ── */
+        .logout-toast {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: rgba(34,197,94,0.12);
+            border: 1px solid rgba(34,197,94,0.3);
+            color: #86efac;
+            border-radius: 12px;
+            padding: 0.7rem 1.1rem;
+            font-size: 0.85rem;
+            display: flex; align-items: center; gap: 0.5rem;
+            z-index: 100;
+            animation: fadeSlideUp 0.4s ease-out both;
+            transition: opacity 0.4s;
+        }
+        .logout-toast.hide { opacity: 0; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+<div class="login-wrapper">
+    <!-- ── Left: Branding ── -->
+    <div class="brand-panel">
+        <div class="particles">
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+        </div>
+        <div class="brand-content">
+            <svg class="shield-icon" viewBox="0 0 24 24" fill="none" stroke="url(#shieldGrad)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <defs>
+                    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#60a5fa"/>
+                        <stop offset="50%" stop-color="#a78bfa"/>
+                        <stop offset="100%" stop-color="#f97316"/>
+                    </linearGradient>
+                </defs>
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="M9 12l2 2 4-4" stroke="#60a5fa" stroke-width="2"/>
+            </svg>
+            <h1>Cyber Tracker</h1>
+            <p>แพลตฟอร์มติดตามภัยคุกคามไซเบอร์<br>และจัดการกระบวนการแก้ไข</p>
+            <div class="brand-features">
+                <div class="brand-feature"><span class="dot dot-blue"></span>Threat Intelligence Dashboard</div>
+                <div class="brand-feature"><span class="dot dot-purple"></span>AI-Powered Risk Analysis</div>
+                <div class="brand-feature"><span class="dot dot-orange"></span>Remediation Tracking</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Right: Login Form ── -->
+    <div class="form-panel">
+        <div class="login-card" id="login-card">
+            <div class="card-header">
+                <svg class="mobile-shield" viewBox="0 0 24 24" fill="none" stroke="url(#shieldGrad2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <defs>
+                        <linearGradient id="shieldGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#60a5fa"/>
+                            <stop offset="100%" stop-color="#a78bfa"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="M9 12l2 2 4-4" stroke="#60a5fa" stroke-width="2"/>
+                </svg>
+                <h2>เข้าสู่ระบบ</h2>
+                <p>ลงชื่อเข้าใช้ด้วย AD หรือ Local Account</p>
+            </div>
+
+            <div class="error-box" id="login-error">
+                <svg class="err-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="15" y1="9" x2="9" y2="15"/>
+                    <line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
+                <span id="login-error-text"></span>
+            </div>
+
+            <form method="post" id="login-form" autocomplete="on">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="id_username">Username</label>
+                    <div class="input-wrapper">
+                        <input
+                            class="form-input"
+                            type="text"
+                            id="id_username"
+                            name="username"
+                            placeholder="ชื่อผู้ใช้ (AD หรือ Local)"
+                            autocomplete="username"
+                            required
+                        >
+                        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_password">Password</label>
+                    <div class="input-wrapper">
+                        <input
+                            class="form-input"
+                            type="password"
+                            id="id_password"
+                            name="password"
+                            placeholder="รหัสผ่าน"
+                            autocomplete="current-password"
+                            required
+                        >
+                        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                        </svg>
+                        <button type="button" class="pass-toggle" id="pass-toggle" aria-label="Toggle password visibility">
+                            <svg id="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <svg id="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                                <line x1="1" y1="1" x2="23" y2="23"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn" id="submit-btn">
+                    <span id="btn-text">เข้าสู่ระบบ</span>
+                    <div class="spinner" id="btn-spinner" style="display:none"></div>
+                </button>
+            </form>
+
+            <div class="login-footer">
+                <span class="sep"></span>
+                Cyber Tracker Platform
+                <span class="sep"></span>
+                <br>
+                รองรับ Active Directory และ Local Admin
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Logout toast -->
+<div class="logout-toast" id="logout-toast" style="display:none">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    ออกจากระบบเรียบร้อย
+</div>
+
+<script>
+(function () {
+    const form = document.getElementById("login-form");
+    const errorBox = document.getElementById("login-error");
+    const errorText = document.getElementById("login-error-text");
+    const submitBtn = document.getElementById("submit-btn");
+    const btnText = document.getElementById("btn-text");
+    const btnSpinner = document.getElementById("btn-spinner");
+    const passInput = document.getElementById("id_password");
+    const passToggle = document.getElementById("pass-toggle");
+    const eyeOpen = document.getElementById("eye-open");
+    const eyeClosed = document.getElementById("eye-closed");
+    const loginCard = document.getElementById("login-card");
+
+    // ── Logout toast ──
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("logout") === "1") {
+        localStorage.removeItem("access_token");
+        const toast = document.getElementById("logout-toast");
+        toast.style.display = "flex";
+        setTimeout(() => toast.classList.add("hide"), 3000);
+        setTimeout(() => toast.style.display = "none", 3500);
+    }
+
+    // ── Password toggle ──
+    passToggle.addEventListener("click", () => {
+        const isPassword = passInput.type === "password";
+        passInput.type = isPassword ? "text" : "password";
+        eyeOpen.style.display = isPassword ? "none" : "block";
+        eyeClosed.style.display = isPassword ? "block" : "none";
+    });
+
+    // ── Error display ──
+    function showError(message) {
+        errorText.textContent = message;
+        errorBox.classList.remove("visible");
+        void errorBox.offsetWidth;
+        errorBox.classList.add("visible");
+    }
+    function hideError() {
+        errorBox.classList.remove("visible");
+    }
+
+    // ── Loading state ──
+    function setLoading(loading) {
+        submitBtn.disabled = loading;
+        btnText.textContent = loading ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ";
+        btnSpinner.style.display = loading ? "block" : "none";
+    }
+
+    // ── Form submit ──
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        hideError();
+        setLoading(true);
+
+        const formData = new FormData(form);
+        const payload = {
+            username: formData.get("username"),
+            password: formData.get("password"),
+        };
+        const csrfToken = formData.get("csrfmiddlewaretoken");
+
+        try {
+            const response = await fetch("{% url 'news:api_login' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken,
+                },
+                body: JSON.stringify(payload),
+            });
+
+            if (!response.ok) {
+                const data = await response.json().catch(() => ({}));
+                const messages = {
+                    forbidden: "บัญชีนี้ไม่มีสิทธิ์ผู้ดูแลระบบ",
+                    ad_api_unreachable: "เชื่อมต่อ AD API ไม่ได้",
+                    ad_api_status: `AD API ตอบกลับสถานะ ${data.status || "ผิดพลาด"}`,
+                    ad_api_invalid_json: "AD API ตอบกลับข้อมูลไม่ถูกต้อง",
+                    missing_ad_api: "ยังไม่ได้ตั้งค่า AD API",
+                    missing_credentials: "กรุณากรอก Username และ Password",
+                    ad_api_disabled: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง",
+                };
+                showError(messages[data.detail] || "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
+                setLoading(false);
+                return;
+            }
+
+            const data = await response.json();
+            if (data.access_token) {
+                localStorage.setItem("access_token", data.access_token);
+            }
+
+            // success flash
+            loginCard.classList.add("success");
+            setLoading(false);
+            btnText.textContent = "สำเร็จ ✓";
+            submitBtn.disabled = true;
+
+            setTimeout(() => {
+                window.location.href = "/";
+            }, 400);
+
+        } catch (err) {
+            showError("เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่");
+            setLoading(false);
+        }
+    });
+
+    // ── Focus first input ──
+    document.getElementById("id_username").focus();
+})();
+</script>
+</body>
+</html>

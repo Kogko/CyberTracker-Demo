@@ -1,0 +1,7 @@
+Django==5.2.11
+requests
+feedparser
+beautifulsoup4
+python-dotenv
+ldap3
+PyJWT

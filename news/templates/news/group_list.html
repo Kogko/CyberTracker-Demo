@@ -1,0 +1,191 @@
+{% extends "news/base.html" %}
+{% block title %}จัดการกลุ่มข่าว{% endblock %}
+{% block nav_groups %}active{% endblock %}
+{% block header_title %}Group Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">จัดการกลุ่มข่าว</h1>
+        <p class="page-subtitle">
+            สร้างกลุ่มเพื่อจัดหมวดหมู่ข่าวตามความต้องการ
+        </p>
+    </div>
+</div>
+
+{% if messages %}
+<div style="margin-bottom:1rem;">
+    {% for msg in messages %}
+    <div class="card-custom"
+        style="border-left:3px solid {% if msg.tags == 'success' %}#22c55e{% else %}#ef4444{% endif %};">
+        <div class="card-body" style="padding:0.6rem 1rem;font-size:0.8rem;color:var(--text-secondary);">
+            {{ msg }}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- ═══ Create New Group ═══ -->
+<div class="card-custom" style="margin-bottom:1.5rem;">
+    <div class="card-body" style="padding:1rem 1.25rem;">
+        <div class="card-title" style="margin-bottom:0.75rem;">
+            <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="16" />
+                <line x1="8" y1="12" x2="16" y2="12" />
+            </svg>
+            สร้างกลุ่มใหม่
+        </div>
+        <form method="post" action="{% url 'news:group_create' %}"
+            style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:flex-end;">
+            {% csrf_token %}
+            <div style="flex:1;min-width:180px;">
+                <label class="form-label">ชื่อกลุ่ม</label>
+                <input type="text" name="name" required class="form-input"
+                    placeholder="เช่น Ransomware, Phishing, OT Security...">
+            </div>
+            <div style="min-width:120px;">
+                <label class="form-label">สี</label>
+                <select name="color" class="form-input">
+                    <option value="#ef4444">🔴 แดง</option>
+                    <option value="#f59e0b">🟠 ส้ม</option>
+                    <option value="#3b82f6" selected>🔵 น้ำเงิน</option>
+                    <option value="#22c55e">🟢 เขียว</option>
+                    <option value="#a855f7">🟣 ม่วง</option>
+                    <option value="#ec4899">🩷 ชมพู</option>
+                    <option value="#14b8a6">💎 เขียวมรกต</option>
+                    <option value="#6366f1">💜 ม่วงคราม</option>
+                    <option value="#64748b">⚪ เทา</option>
+                </select>
+            </div>
+            <div style="flex:1;min-width:180px;">
+                <label class="form-label">คำอธิบาย (ไม่บังคับ)</label>
+                <input type="text" name="description" class="form-input" placeholder="รายละเอียดของกลุ่ม">
+            </div>
+            <button type="submit" class="btn-primary-custom" style="height:38px;">สร้างกลุ่ม</button>
+        </form>
+    </div>
+</div>
+
+<!-- ═══ Existing Groups ═══ -->
+<div style="display:flex;flex-direction:column;gap:0.75rem;">
+    {% for group in groups %}
+    <div class="card-custom group-card" id="group-{{ group.pk }}">
+        <div class="card-body" style="padding:0.85rem 1.25rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;">
+                <div class="group-view" style="display:flex;align-items:center;gap:0.75rem;flex:1;">
+                    <div class="group-dot" style="background:{{ group.color }};"></div>
+                    <div>
+                        <div style="font-size:0.9rem;font-weight:600;color:var(--text-primary);">{{ group.name }}</div>
+                        {% if group.description %}
+                        <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.15rem;">{{ group.description }}</div>
+                        {% endif %}
+                    </div>
+                    <span class="badge-custom badge-dark" style="margin-left:auto;">{{ group.article_count }}
+                        ข่าว</span>
+                </div>
+                <div style="display:flex;gap:0.4rem;">
+                    <button class="btn-ghost btn-sm" onclick="toggleEdit({{ group.pk }})" title="แก้ไข">✏️</button>
+                    <form method="post" action="{% url 'news:group_delete' group.pk %}"
+                        onsubmit="return confirm('ลบกลุ่มนี้?');" style="margin:0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-ghost btn-sm btn-danger" title="ลบ">🗑️</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Edit Form -->
+            <form method="post" action="{% url 'news:group_edit' group.pk %}" id="edit-{{ group.pk }}"
+                style="display:none;margin-top:0.75rem;">
+                {% csrf_token %}
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:flex-end;">
+                    <div style="flex:1;min-width:150px;">
+                        <label class="form-label">ชื่อ</label>
+                        <input type="text" name="name" value="{{ group.name }}" required class="form-input">
+                    </div>
+                    <div style="min-width:100px;">
+                        <label class="form-label">สี</label>
+                        <select name="color" class="form-input" id="color-{{ group.pk }}">
+                            <option value="#ef4444">🔴 แดง</option>
+                            <option value="#f59e0b">🟠 ส้ม</option>
+                            <option value="#3b82f6">🔵 น้ำเงิน</option>
+                            <option value="#22c55e">🟢 เขียว</option>
+                            <option value="#a855f7">🟣 ม่วง</option>
+                            <option value="#ec4899">🩷 ชมพู</option>
+                            <option value="#14b8a6">💎 เขียวมรกต</option>
+                            <option value="#6366f1">💜 ม่วงคราม</option>
+                            <option value="#64748b">⚪ เทา</option>
+                        </select>
+                        <script>document.getElementById('color-{{ group.pk }}').value = '{{ group.color }}';</script>
+                    </div>
+                    <div style="flex:1;min-width:150px;">
+                        <label class="form-label">คำอธิบาย</label>
+                        <input type="text" name="description" value="{{ group.description }}" class="form-input">
+                    </div>
+                    <button type="submit" class="btn-primary-custom btn-sm">บันทึก</button>
+                    <button type="button" class="btn-ghost btn-sm" onclick="toggleEdit({{ group.pk }})">ยกเลิก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% empty %}
+    <div class="card-custom">
+        <div class="card-body" style="text-align:center;padding:3rem;color:var(--text-muted);">
+            <div style="font-size:1.5rem;margin-bottom:0.5rem;">📁</div>
+            <div style="font-size:0.85rem;">ยังไม่มีกลุ่มข่าว</div>
+            <div style="font-size:0.8rem;margin-top:0.3rem;">สร้างกลุ่มใหม่ด้านบนเพื่อเริ่มจัดหมวดหมู่ข่าว</div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<style>
+    .group-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        box-shadow: 0 0 6px rgba(255, 255, 255, 0.1);
+    }
+
+    .group-card {
+        transition: border-color 0.2s ease;
+    }
+
+    .group-card:hover {
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-sm {
+        padding: 0.25rem 0.5rem !important;
+        font-size: 0.72rem !important;
+    }
+
+    .btn-danger:hover {
+        background: rgba(239, 68, 68, 0.15) !important;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        margin-bottom: 0.25rem;
+        font-weight: 500;
+    }
+</style>
+
+<script>
+    function toggleEdit(pk) {
+        var viewEl = document.querySelector('#group-' + pk + ' .group-view');
+        var editEl = document.getElementById('edit-' + pk);
+        if (editEl.style.display === 'none') {
+            editEl.style.display = 'block';
+            viewEl.style.opacity = '0.4';
+        } else {
+            editEl.style.display = 'none';
+            viewEl.style.opacity = '1';
+        }
+    }
+</script>
+{% endblock %}

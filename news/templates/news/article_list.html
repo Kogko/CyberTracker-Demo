@@ -1,0 +1,251 @@
+{% extends "news/base.html" %}
+{% block title %}ข่าวทั้งหมด{% endblock %}
+{% block nav_articles %}active{% endblock %}
+{% block header_title %}Article Intelligence{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">รายการข่าวภัยคุกคามไซเบอร์</h1>
+        <p class="page-subtitle">สรุปข่าวจากหลายแหล่งข่าว สำหรับให้ทีมติดตามและจัดการเหตุการณ์</p>
+    </div>
+    <div class="page-actions">
+        <form method="post" action="{% url 'news:fetch_feeds' %}">{% csrf_token %}<button type="submit"
+                class="btn-primary-custom">ดึงข่าวใหม่</button></form>
+    </div>
+</div>
+<div class="card-custom" style="margin-bottom:1rem;">
+    <div class="card-body" style="padding:0.75rem 1rem;">
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.6rem;">
+            <span style="font-size:0.72rem;color:var(--text-muted);font-weight:600;min-width:70px;">ความเสี่ยง:</span>
+            <a href="{% url 'news:article_list' %}" class="filter-chip {% if not risk %}active{% endif %}">ทั้งหมด <span
+                    class="chip-count">{{ total_articles }}</span></a>
+            <a href="?risk=critical" class="filter-chip chip-critical {% if risk == 'critical' %}active{% endif %}">🔴
+                Critical <span class="chip-count">{{ risk_counts.critical }}</span></a>
+            <a href="?risk=high" class="filter-chip chip-high {% if risk == 'high' %}active{% endif %}">🟠 High <span
+                    class="chip-count">{{ risk_counts.high }}</span></a>
+            <a href="?risk=medium" class="filter-chip chip-medium {% if risk == 'medium' %}active{% endif %}">🔵 Medium
+                <span class="chip-count">{{ risk_counts.medium }}</span></a>
+            <a href="?risk=low" class="filter-chip chip-low {% if risk == 'low' %}active{% endif %}">🟢 Low <span
+                    class="chip-count">{{ risk_counts.low }}</span></a>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <span style="font-size:0.72rem;color:var(--text-muted);font-weight:600;min-width:70px;">แหล่งข่าว:</span>
+            <a href="{% url 'news:article_list' %}{% if risk %}?risk={{ risk }}{% endif %}"
+                class="filter-chip {% if not source_slug %}active{% endif %}">ทั้งหมด</a>
+            {% for src in sources %}
+            <a href="?source={{ src.slug }}{% if risk %}&risk={{ risk }}{% endif %}"
+                class="filter-chip {% if source_slug == src.slug %}active{% endif %}">{{ src.name }} <span
+                    class="chip-count">{{ src.article_count }}</span></a>
+            {% endfor %}
+        </div>
+        {% if all_groups %}
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:0.6rem;">
+            <span style="font-size:0.72rem;color:var(--text-muted);font-weight:600;min-width:70px;">กลุ่ม:</span>
+            <a href="{% url 'news:article_list' %}{% if risk %}?risk={{ risk }}{% endif %}"
+                class="filter-chip {% if not group_id %}active{% endif %}">ทั้งหมด</a>
+            {% for grp in all_groups %}
+            <a href="?group={{ grp.pk }}{% if risk %}&risk={{ risk }}{% endif %}"
+                class="filter-chip {% if grp.is_active %}active{% endif %}" data-color="{{ grp.color }}"
+                data-active="{{ grp.is_active }}"><span class="grp-dot" style="background:{{ grp.color }};"></span> {{
+                grp.name }} <span class="chip-count">{{ grp.article_count }}</span></a>
+            {% endfor %}
+            <a href="{% url 'news:group_list' %}" class="filter-chip" style="border-style:dashed;">＋ จัดการกลุ่ม</a>
+        </div>
+        {% else %}
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.6rem;">
+            <span style="font-size:0.72rem;color:var(--text-muted);font-weight:600;min-width:70px;">กลุ่ม:</span>
+            <a href="{% url 'news:group_list' %}" class="filter-chip" style="border-style:dashed;">＋ สร้างกลุ่มแรก</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+<div
+    style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:0.75rem;flex-wrap:wrap;">
+    <form method="get" action="{% url 'news:article_list' %}"
+        style="display:flex;align-items:center;gap:0.5rem;flex:1;max-width:500px;">
+        {% if risk %}<input type="hidden" name="risk" value="{{ risk }}">{% endif %}
+        {% if source_slug %}<input type="hidden" name="source" value="{{ source_slug }}">{% endif %}
+        {% if group_id %}<input type="hidden" name="group" value="{{ group_id }}">{% endif %}
+        <div style="position:relative;flex:1;">
+            <svg style="position:absolute;left:0.75rem;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--text-muted);pointer-events:none;"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input type="text" name="q" value="{{ q }}" placeholder="ค้นหาข่าว, CVE, คำสำคัญ..." class="form-input"
+                style="padding:0.5rem 0.75rem 0.5rem 2.2rem;width:100%;font-size:0.82rem;">
+        </div>
+        <button type="submit" class="btn-primary-custom" style="padding:0.45rem 1rem;font-size:0.8rem;">ค้นหา</button>
+        {% if q %}<a href="{% url 'news:article_list' %}{% if risk %}?risk={{ risk }}{% endif %}" class="btn-ghost"
+            style="padding:0.45rem 0.75rem;font-size:0.78rem;">ล้าง</a>{% endif %}
+    </form>
+    <div style="font-size:0.75rem;color:var(--text-muted);white-space:nowrap;">
+        แสดง {{ articles|length }} รายการ
+        {% if q %} | คำค้น: <strong style="color:var(--text-primary);">{{ q }}</strong>{% endif %}
+        {% if risk %} | ระดับ: <strong style="color:var(--text-primary);">{{ risk|upper }}</strong>{% endif %}
+        {% if source_slug %} | แหล่ง: <strong style="color:var(--text-primary);">{{ source_slug }}</strong>{% endif %}
+    </div>
+</div>
+<div style="display:flex;flex-direction:column;gap:0.75rem;">
+    {% for article in articles %}
+    <div class="card-custom" style="cursor:default;">
+        <div class="card-body" style="padding:1rem 1.25rem;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;">
+                <div style="flex:1;min-width:0;">
+                    <h2 style="font-size:0.95rem;font-weight:600;margin:0 0 0.3rem;line-height:1.4;">
+                        <a href="{% url 'news:article_detail' article.pk %}" style="color:var(--text-primary);">{{
+                            article.title }}</a>
+                    </h2>
+                    <div style="font-size:0.75rem;color:var(--text-muted);">
+                        {% if article.published_at %}{{ article.published_at|date:"Y-m-d H:i" }}{% else
+                        %}ไม่ทราบวันที่{% endif %} | {{ article.source.name }}
+                    </div>
+                    {% if article.systems.exists %}
+                    <div style="margin-top:0.4rem;display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+                        {% for sys in article.systems.all %}
+                        <span class="badge-custom"
+                            style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:var(--text-secondary);">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" style="margin-right:2px;vertical-align:-2px">
+                                <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                                <line x1="8" y1="21" x2="16" y2="21" />
+                                <line x1="12" y1="17" x2="12" y2="21" />
+                            </svg>
+                            {{ sys.name }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if article.summary %}
+                    <p style="font-size:0.8rem;color:var(--text-secondary);margin:0.5rem 0 0;line-height:1.6;">{{
+                        article.summary|striptags|truncatechars:260 }}</p>
+                    {% endif %}
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.35rem;flex-shrink:0;">
+                    {% if article.gemini_risk_level %}
+                    {% with lvl=article.gemini_risk_level|lower %}
+                    {% if lvl == "critical" %}
+                    <span class="badge-custom badge-critical">Critical</span>
+                    {% elif lvl == "high" %}
+                    <span class="badge-custom badge-high">High</span>
+                    {% elif lvl == "medium" %}
+                    <span class="badge-custom badge-medium">Medium</span>
+                    {% elif lvl == "low" %}
+                    <span class="badge-custom badge-low">Low</span>
+                    {% else %}
+                    <span class="badge-custom badge-dark">{{ article.gemini_risk_level }}</span>
+                    {% endif %}
+                    {% endwith %}
+                    {% else %}
+                    <span class="badge-custom badge-dark" style="opacity:0.5;">ยังไม่วิเคราะห์</span>
+                    {% endif %}
+                    {% if article.category %}
+                    <span class="badge-custom badge-{{ article.category }}">
+                        {% if article.category == "windows" %}Windows
+                        {% elif article.category == "server" %}Server
+                        {% elif article.category == "microsoft" %}Microsoft
+                        {% elif article.category == "google" %}Google
+                        {% elif article.category == "mac" %}Mac
+                        {% elif article.category == "linux" %}Linux
+                        {% else %}{{ article.category }}
+                        {% endif %}
+                    </span>
+                    {% endif %}
+                    {% if article.review %}
+                    {% if article.review.status == "pending" %}
+                    <span class="badge-custom badge-pending">รอดำเนินการ</span>
+                    {% elif article.review.status == "in_progress" %}
+                    <span class="badge-custom badge-info">กำลังดำเนินการ</span>
+                    {% elif article.review.status == "done" %}
+                    <span class="badge-custom badge-success">ดำเนินการแล้ว</span>
+                    {% endif %}
+                    {% else %}
+                    <span class="badge-custom badge-dark">ยังไม่ตรวจ</span>
+                    {% endif %}
+                    {% if article.review and article.review.is_related_to_plant %}
+                    <span class="badge-custom badge-factory">โรงงาน</span>
+                    {% endif %}
+                    {% if article.cve_id %}
+                    <span class="badge-custom badge-dark">{{ article.cve_id }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="card-custom">
+        <div class="card-body" style="text-align:center;padding:3rem;color:var(--text-muted);">
+            <div style="font-size:1.5rem;margin-bottom:0.5rem;">📭</div>
+            <div style="font-size:0.85rem;">ไม่พบข่าวตามเงื่อนไขที่เลือก</div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+<style>
+    .filter-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.3rem 0.65rem;
+        border-radius: 20px;
+        font-size: 0.72rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        text-decoration: none;
+        transition: all 0.2s ease;
+        cursor: pointer
+    }
+
+    .filter-chip:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.15);
+        color: var(--text-primary)
+    }
+
+    .filter-chip.active {
+        background: var(--accent-blue);
+        border-color: var(--accent-blue);
+        color: #fff;
+        font-weight: 600
+    }
+
+    .filter-chip.chip-critical.active {
+        background: #ef4444;
+        border-color: #ef4444
+    }
+
+    .filter-chip.chip-high.active {
+        background: #f59e0b;
+        border-color: #f59e0b;
+        color: #000
+    }
+
+    .filter-chip.chip-medium.active {
+        background: #3b82f6;
+        border-color: #3b82f6
+    }
+
+    .filter-chip.chip-low.active {
+        background: #22c55e;
+        border-color: #22c55e;
+        color: #000
+    }
+
+    .chip-count {
+        font-size: 0.65rem;
+        opacity: 0.7
+    }
+
+    .grp-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%
+    }
+</style>
+<script>
+    document.querySelectorAll('.filter-chip[data-active="True"]').forEach(function (el) { var c = el.getAttribute('data-color'); el.style.background = c; el.style.borderColor = c; el.style.color = '#fff'; });
+</script>
+{% endblock %}
